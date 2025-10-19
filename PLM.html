@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLM系统-产品库</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        /* 统一字体大小 */
+        body {
+            font-size: 14px;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 220px;
+            background-color: #5c40cc;
+            color: #fff;
+            padding: 20px 0;
+        }
+        .sidebar .logo {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .sidebar .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .sidebar .menu-item:hover, .sidebar .menu-item.active {
+            background-color: #7b5eff;
+        }
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            background-color: #f5f7fa;
+            overflow: auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-right: 10px;
+        }
+        .tab.active {
+            border-bottom-color: #5c40cc;
+            color: #5c40cc;
+            font-weight: bold;
+        }
+        .panel {
+            display: none;
+        }
+        .panel.active {
+            display: block;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .card-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            /* 使用网格布局实现对齐 */
+            display: grid;
+            grid-template-columns: auto 200px auto 200px auto 200px;
+            gap: 10px 5px;
+            align-items: center;
+        }
+        .form-group label {
+            display: inline-block;
+            width: 120px;
+            text-align: right;
+        }
+        .form-group input, .form-group select {
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            width: 200px;
+            font-size: 14px; /* 统一输入框字体大小 */
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px; /* 统一表格字体大小 */
+        }
+        table th, table td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        table th {
+            background-color: #f0f2f5;
+        }
+        .process-steps {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+        }
+        .process-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 30px;
+        }
+        .process-step .icon {
+            width: 40px;
+            height: 40px;
+            background-color: #5c40cc;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .process-step .label {
+            font-size: 12px;
+        }
+        .link {
+            color: #5c40cc;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        
+        /* 新增的BOM详情弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow: auto;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 50px auto;
+            padding: 20px;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 1000px;
+            position: relative;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: black;
+        }
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+        }
+        .bom-path {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f5f7fa;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        .bom-path span {
+            color: #5c40cc;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 1200px) {
+            .form-group {
+                grid-template-columns: auto 200px auto 200px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .form-group {
+                grid-template-columns: auto 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="logo">PLM系统</div>
+            <div class="menu-item active">产品库</div>
+            <div class="menu-item">项目管理</div>
+            <div class="menu-item">文档管理</div>
+            <div class="menu-item">工艺管理</div>
+            <div class="menu-item">原材料库</div>
+        </div>
+        <div class="main-content">
+            <div class="header">
+                <h2>产品库</h2>
+                <div>
+                    <input type="text" placeholder="搜索产品...">
+                    <button>搜索</button>
+                </div>
+            </div>
+            <div class="tabs">
+                <div class="tab active" data-tab="product-list">产品列表</div>
+                <div class="tab" data-tab="product-detail">产品详情</div>
+            </div>
+            <div id="product-list" class="panel active">
+                <div class="card">
+                    <div class="card-header">产品列表</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>产品编号</th>
+                                    <th>产品名称</th>
+                                    <th>版本</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>PRD-001</td>
+                                    <td>智能终端A</td>
+                                    <td>V1.0</td>
+                                    <td>已发布</td>
+                                    <td><span class="link view-detail">查看详情</span></td>
+                                </tr>
+                                <tr>
+                                    <td>PRD-002</td>
+                                    <td>工业控制器B</td>
+                                    <td>V2.1</td>
+                                    <td>设计中</td>
+                                    <td><span class="link view-detail">查看详情</span></td>
+                                </tr>
+                                <tr>
+                                    <td>PRD-003</td>
+                                    <td>新能源模块C</td>
+                                    <td>V3.0</td>
+                                    <td>已发布</td>
+                                    <td><span class="link view-detail">查看详情</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div id="product-detail" class="panel">
+                <div class="card">
+                    <div class="card-header">产品基础信息</div>
+                    <!-- 优化表单布局，使用网格系统确保对齐 -->
+                    <div class="form-group">
+                        <label>产品编号：</label>
+                        <input type="text" value="PRD-001" readonly>
+                        
+                        <label>产品名称：</label>
+                        <input type="text" value="智能终端A" readonly>
+                        
+                        <label>版本：</label>
+                        <input type="text" value="V1.0" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>产品类型：</label>
+                        <input type="text" value="消费电子" readonly>
+                        
+                        <label>状态：</label>
+                        <input type="text" value="已发布" readonly>
+                        
+                        <label>创建日期：</label>
+                        <input type="text" value="2025-10-10" readonly>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">产品BOM</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>物料编号</th>
+                                    <th>物料名称</th>
+                                    <th>规格</th>
+                                    <th>单位</th>
+                                    <th>用量</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>MAT-001</td>
+                                    <td>主控芯片</td>
+                                    <td>型号X</td>
+                                    <td>个</td>
+                                    <td>1</td>
+                                    <td><span class="link view-material" data-id="MAT-001" data-name="主控芯片">查看物料</span></td>
+                                </tr>
+                                <tr>
+                                    <td>MAT-002</td>
+                                    <td>显示屏</td>
+                                    <td>5.5英寸</td>
+                                    <td>块</td>
+                                    <td>1</td>
+                                    <td><span class="link view-material" data-id="MAT-002" data-name="显示屏">查看物料</span></td>
+                                </tr>
+                                <tr>
+                                    <td>MAT-003</td>
+                                    <td>电池</td>
+                                    <td>3000mAh</td>
+                                    <td>块</td>
+                                    <td>1</td>
+                                    <td><span class="link view-material" data-id="MAT-003" data-name="电池">查看物料</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">产品工艺</div>
+                    <div class="process-steps">
+                        <div class="process-step">
+                            <div class="icon">1</div>
+                            <div class="label">PCB焊接</div>
+                        </div>
+                        <div class="process-step">
+                            <div class="icon">2</div>
+                            <div class="label">组装</div>
+                        </div>
+                        <div class="process-step">
+                            <div class="icon">3</div>
+                            <div class="label">调试</div>
+                        </div>
+                        <div class="process-step">
+                            <div class="icon">4</div>
+                            <div class="label">检测</div>
+                        </div>
+                        <div class="process-step">
+                            <div class="icon">5</div>
+                            <div class="label">包装</div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>工艺编号</th>
+                                    <th>工艺名称</th>
+                                    <th>工序</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>PROC-001</td>
+                                    <td>PCB焊接工艺</td>
+                                    <td>PCB焊接</td>
+                                    <td><span class="link view-process">查看工艺</span></td>
+                                </tr>
+                                <tr>
+                                    <td>PROC-002</td>
+                                    <td>组装工艺</td>
+                                    <td>组装</td>
+                                    <td><span class="link view-process">查看工艺</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">产品文档</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>文档编号</th>
+                                    <th>文档名称</th>
+                                    <th>类型</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>DOC-001</td>
+                                    <td>产品设计说明书</td>
+                                    <td>设计文档</td>
+                                    <td><span class="link view-document">查看文档</span></td>
+                                </tr>
+                                <tr>
+                                    <td>DOC-002</td>
+                                    <td>产品使用手册</td>
+                                    <td>用户文档</td>
+                                    <td><span class="link view-document">查看文档</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOM详情弹窗 -->
+    <div id="bomModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">物料BOM详情</div>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="bom-path" id="bomPath">
+                    路径: <span>智能终端A</span> > <span>主控芯片</span>
+                </div>
+                <div class="table-container">
+                    <table id="bomDetailsTable">
+                        <thead>
+                            <tr>
+                                <th>物料编号</th>
+                                <th>物料名称</th>
+                                <th>规格</th>
+                                <th>单位</th>
+                                <th>用量</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 动态填充数据 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟BOM层级数据
+        const bomData = {
+            "PRD-001": {
+                name: "智能终端A",
+                children: [
+                    {id: "MAT-001", name: "主控芯片", spec: "型号X", unit: "个", quantity: 1},
+                    {id: "MAT-002", name: "显示屏", spec: "5.5英寸", unit: "块", quantity: 1},
+                    {id: "MAT-003", name: "电池", spec: "3000mAh", unit: "块", quantity: 1}
+                ]
+            },
+            "MAT-001": {
+                name: "主控芯片",
+                children: [
+                    {id: "MAT-101", name: "CPU核心", spec: "四核 2.0GHz", unit: "个", quantity: 1},
+                    {id: "MAT-102", name: "内存芯片", spec: "4GB LPDDR4", unit: "颗", quantity: 1},
+                    {id: "MAT-103", name: "存储芯片", spec: "64GB eMMC", unit: "颗", quantity: 1},
+                    {id: "MAT-104", name: "电源管理IC", spec: "PMIC-001", unit: "颗", quantity: 1}
+                ]
+            },
+            "MAT-101": {
+                name: "CPU核心",
+                children: [
+                    {id: "MAT-201", name: "运算单元", spec: "双核A73", unit: "个", quantity: 1},
+                    {id: "MAT-202", name: "图形单元", spec: "Mali-G52", unit: "个", quantity: 1},
+                    {id: "MAT-203", name: "缓存模块", spec: "2MB L3", unit: "个", quantity: 1}
+                ]
+            },
+            "MAT-002": {
+                name: "显示屏",
+                children: [
+                    {id: "MAT-111", name: "LCD面板", spec: "5.5英寸 1080P", unit: "片", quantity: 1},
+                    {id: "MAT-112", name: "触控模组", spec: "电容式", unit: "套", quantity: 1},
+                    {id: "MAT-113", name: "背光组件", spec: "LED 6珠", unit: "组", quantity: 1}
+                ]
+            },
+            "MAT-003": {
+                name: "电池",
+                children: [
+                    {id: "MAT-121", name: "电芯", spec: "锂聚合物 3000mAh", unit: "个", quantity: 1},
+                    {id: "MAT-122", name: "保护板", spec: "过充保护", unit: "块", quantity: 1},
+                    {id: "MAT-123", name: "连接器", spec: "2Pin", unit: "个", quantity: 1}
+                ]
+            }
+        };
+
+        // 当前BOM路径跟踪
+        let currentBomPath = [];
+        
+        // 标签切换
+        const tabs = document.querySelectorAll('.tab');
+        const panels = document.querySelectorAll('.panel');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                panels.forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                const targetPanel = document.getElementById(tab.dataset.tab);
+                if (targetPanel) {
+                    targetPanel.classList.add('active');
+                }
+            });
+        });
+
+        // 查看产品详情
+        const viewDetailLinks = document.querySelectorAll('.view-detail');
+        viewDetailLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                panels.forEach(p => p.classList.remove('active'));
+                tabs[1].classList.add('active');
+                panels[1].classList.add('active');
+            });
+        });
+
+        // BOM详情弹窗相关
+        const modal = document.getElementById('bomModal');
+        const closeBtn = document.querySelector('.close');
+        const bomPathElement = document.getElementById('bomPath');
+        const bomTableBody = document.querySelector('#bomDetailsTable tbody');
+
+        // 打开弹窗并加载BOM数据
+        function openBomModal(materialId, materialName, parentPath = []) {
+            // 设置当前路径
+            currentBomPath = [...parentPath, {id: materialId, name: materialName}];
+            
+            // 更新路径显示
+            updateBomPathDisplay();
+            
+            // 加载物料的BOM数据
+            const materialData = bomData[materialId];
+            if (materialData && materialData.children) {
+                renderBomTable(materialData.children);
+            } else {
+                // 如果没有子物料
+                bomTableBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">该物料没有下级组件</td></tr>';
+            }
+            
+            // 显示弹窗
+            modal.style.display = 'block';
+        }
+
+        // 更新BOM路径显示
+        function updateBomPathDisplay() {
+            let pathHtml = '路径: ';
+            currentBomPath.forEach((item, index) => {
+                if (index > 0) {
+                    pathHtml += ' > ';
+                }
+                // 只有非最后一个节点可点击返回
+                if (index < currentBomPath.length - 1) {
+                    pathHtml += `<span class="link" data-index="${index}">${item.name}</span>`;
+                } else {
+                    pathHtml += `<span>${item.name}</span>`;
+                }
+            });
+            bomPathElement.innerHTML = pathHtml;
+            
+            // 为路径中的可点击节点添加事件
+            document.querySelectorAll('.bom-path .link').forEach(link => {
+                link.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    const parentPath = currentBomPath.slice(0, index + 1);
+                    const parentId = parentPath[index].id;
+                    const parentName = parentPath[index].name;
+                    openBomModal(parentId, parentName, parentPath.slice(0, index));
+                });
+            });
+        }
+
+        // 渲染BOM表格
+        function renderBomTable(children) {
+            bomTableBody.innerHTML = '';
+            children.forEach(child => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${child.id}</td>
+                    <td>${child.name}</td>
+                    <td>${child.spec}</td>
+                    <td>${child.unit}</td>
+                    <td>${child.quantity}</td>
+                    <td>
+                        ${bomData[child.id] && bomData[child.id].children 
+                            ? `<span class="link view-child-bom" data-id="${child.id}" data-name="${child.name}">查看物料</span>`
+                            : '-'
+                        }
+                    </td>
+                `;
+                bomTableBody.appendChild(row);
+            });
+            
+            // 为子物料查看链接添加事件
+            document.querySelectorAll('.view-child-bom').forEach(link => {
+                link.addEventListener('click', function() {
+                    const materialId = this.dataset.id;
+                    const materialName = this.dataset.name;
+                    openBomModal(materialId, materialName, currentBomPath);
+                });
+            });
+        }
+
+        // 关闭弹窗
+        closeBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // 点击弹窗外部关闭
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // 初始的查看物料事件
+        const viewMaterialLinks = document.querySelectorAll('.view-material');
+        viewMaterialLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                const materialId = link.dataset.id;
+                const materialName = link.dataset.name;
+                // 初始路径从产品开始
+                openBomModal(materialId, materialName, [{id: "PRD-001", name: "智能终端A"}]);
+            });
+        });
+
+        // 查看工艺（模拟交互）
+        const viewProcessLinks = document.querySelectorAll('.view-process');
+        viewProcessLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                alert('跳转到工艺详情页面（模拟）');
+            });
+        });
+
+        // 查看文档（模拟交互）
+        const viewDocumentLinks = document.querySelectorAll('.view-document');
+        viewDocumentLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                alert('跳转到文档详情页面（模拟）');
+            });
+        });
+    </script>
+</body>
+</html>
